@@ -12,3 +12,6 @@ __pycache__/
 *.p12
 keys/
 .vscode/
+# Local user database
+database/users.json
+database/users.json.tmp
