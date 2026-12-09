@@ -1,6 +1,6 @@
 import unittest
 from Crypto.Random import get_random_bytes
-from session import Session
+from network.session import Session
 
 
 class TestSession(unittest.TestCase):

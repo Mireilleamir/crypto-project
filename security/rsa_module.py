@@ -9,9 +9,10 @@ def load_or_create_server_key(path, passphrase):
         with open(path, "rb") as f:
             return RSA.import_key(f.read(), passphrase=passphrase)
     key = RSA.generate(2048)
+    pem = key.export_key(passphrase=passphrase, pkcs=8,      # encrypt first, so a failure
+                         protection="scryptAndAES128-CBC")   # doesn't leave an empty file
     with open(path, "wb") as f:
-        f.write(key.export_key(passphrase=passphrase, pkcs=8,
-                               protection="scryptAndAES128-CBC"))
+        f.write(pem)
     return key
 
 def wrap(public_key_bytes, data):

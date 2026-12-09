@@ -5,6 +5,8 @@ MAX_FRAME = 64 * 1024   # 64 KB limit on a single message
 
 def send(sock, data):
     """Send one message: 4-byte length, then the data."""
+    if len(data) > MAX_FRAME:               # the receiver would reject it anyway
+        raise ValueError("message too large")
     sock.sendall(struct.pack(">I", len(data)) + data)
 
 

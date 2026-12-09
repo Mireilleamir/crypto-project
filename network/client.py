@@ -1,5 +1,9 @@
 import os
+import sys
 import socket
+
+if __package__ in (None, ""):   # run as "python network/client.py": make the project root importable
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from Crypto.Random import get_random_bytes
 
@@ -36,7 +40,7 @@ def handshake(sock):
     session = Session(des_key, mac_key, b"C")       
     try:
         hello = session.unseal(recv(sock))          
-    except ValueError:
+    except (ValueError, ConnectionError):
         raise SystemExit("Server failed to prove its identity.")
     if hello != b"HELLO":
         raise SystemExit("Unexpected reply from server.")

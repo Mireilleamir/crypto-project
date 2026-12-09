@@ -1,6 +1,11 @@
+import os
+import sys
 import socket
 import threading
 import getpass
+
+if __package__ in (None, ""):   # run as "python network/server.py": make the project root importable
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from network.net import send, recv
 from security.rsa_module import load_or_create_server_key, unwrap
@@ -27,7 +32,11 @@ def handle_client(conn, addr, server_key):
         conn.close()
 
 def main():
-    passphrase = getpass.getpass("Server key passphrase: ")
+    passphrase = ""
+    while not passphrase:
+        passphrase = getpass.getpass("Server key passphrase: ")
+        if not passphrase:
+            print("Passphrase cannot be empty.")
     server_key = load_or_create_server_key("server_key.pem", passphrase)
     with socket.socket() as srv:
         srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
