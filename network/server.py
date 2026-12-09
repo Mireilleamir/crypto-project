@@ -4,12 +4,15 @@ import socket
 import threading
 import getpass
 
-if __package__ in (None, ""):   # run as "python network/server.py": make the project root importable
+if __package__ in (None, ""):   
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from network.net import send, recv
 from security.rsa_module import load_or_create_server_key, unwrap
 from network.session import Session
+
+HANDLERS = {}        # commands
+
 
 HOST, PORT = "127.0.0.1", 1337
 
@@ -26,6 +29,33 @@ def handle_client(conn, addr, server_key):
     try:
         session = handshake(conn, server_key)
         print(f"[+] handshake complete with {addr}")
+    except Exception as e:
+        print(f"[!] {addr}: {e}")
+    finally:
+        conn.close()
+
+
+def command_loop(conn, session):
+    while True:
+        line = session.unseal(recv(conn)).decode()      
+        cmd, _, args = line.partition(" ")              
+        cmd = cmd.upper()
+        if cmd == "QUIT":
+            send(conn, session.seal(b"OK bye"))
+            return
+        handler = HANDLERS.get(cmd)
+        reply = handler(session, args) if handler else "ERR unknown command"
+        send(conn, session.seal(reply.encode()))        
+
+def handle_client(conn, addr, server_key):
+    try:
+        session = handshake(conn, server_key)
+        print(f"[+] handshake complete with {addr}")
+        command_loop(conn, session)                     
+    except (ConnectionError, TimeoutError):             
+        print(f"[-] {addr}: disconnected")
+    except ValueError as e:                            
+        print(f"[!] {addr}: rejected: {e}")
     except Exception as e:
         print(f"[!] {addr}: {e}")
     finally:

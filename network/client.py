@@ -1,6 +1,8 @@
 import os
 import sys
 import socket
+import threading
+from network.net import recv
 
 if __package__ in (None, ""):   # run as "python network/client.py": make the project root importable
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -30,6 +32,19 @@ def check_fingerprint(pub_bytes):
         with open(KNOWN_SERVER, "w") as f:
             f.write(fp)
 
+def receive_loop(sock, session):
+    """Runs in a background thread: print everything the server sends."""
+    while True:
+        try:
+            text = session.unseal(recv(sock)).decode()
+        except (ConnectionError, OSError):
+            print("\n[connection closed]")
+            return
+        except ValueError as e:            # bad MAC, replay, bad padding, bad UTF-8
+            print(f"\n[!] Rejected packet from server: {e}")
+            sock.close()
+            return
+        print(f"\r{text}\n> ", end="", flush=True)
 
 def handshake(sock):
     pub = recv(sock)                                
