@@ -2,9 +2,9 @@ import socket
 import threading
 import getpass
 
-from net import send, recv
-from rsa_module import load_or_create_server_key, unwrap
-from session import Session
+from network.net import send, recv
+from security.rsa_module import load_or_create_server_key, unwrap
+from network.session import Session
 
 HOST, PORT = "127.0.0.1", 1337
 
