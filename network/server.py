@@ -25,16 +25,6 @@ def handshake(conn, server_key):
     send(conn, session.seal(b"HELLO"))
     return session
 
-def handle_client(conn, addr, server_key):
-    try:
-        session = handshake(conn, server_key)
-        print(f"[+] handshake complete with {addr}")
-    except Exception as e:
-        print(f"[!] {addr}: {e}")
-    finally:
-        conn.close()
-
-
 def command_loop(conn, session):
     while True:
         line = session.unseal(recv(conn)).decode()      
