@@ -18,10 +18,11 @@ def main():
         sys.exit("Password must be at least 8 characters.")
     if getpass.getpass("Repeat password: ") != password:
         sys.exit("Passwords do not match.")
-    if authentication.register(username, password):
+    created, message = authentication.register_user(username, password)
+    if created:
         print(f"User '{username}' created.")
     else:
-        sys.exit(f"User '{username}' already exists.")
+        sys.exit(message)
 
 
 if __name__ == "__main__":

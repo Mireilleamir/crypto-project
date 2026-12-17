@@ -48,7 +48,10 @@ def cmd_login(session, args):
         return "ERR already logged in"
     username, _, password = args.partition(" ")
     username = username.lower()
-    if USERNAME_RE.fullmatch(username) and password and authentication.login(username, password):
+    logged_in = False
+    if USERNAME_RE.fullmatch(username) and password:
+        logged_in, _ = authentication.login_user(username, password)
+    if logged_in:
         with online_lock:
             if username in online:
                 return "ERR already logged in elsewhere"
