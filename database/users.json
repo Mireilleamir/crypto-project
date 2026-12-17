@@ -1,0 +1,14 @@
+{
+    "mira": {
+        "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$kRnO7BnABhPFUmizwNHYCg$R7gOgpeWcJL9EMfC0l9sgLdi+1sHbs5CUZ/1/iAr748"
+    },
+    "omar": {
+        "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$kkjp/LwnU+IBT5rF5HpY5A$XDXnlbXCOGdA8HEOJzNCD8/3oMNonlOGiehg61dYjUE"
+    },
+    "farah": {
+        "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$ZIv3OntaW6O7v4iLiROCnQ$WIclrZaZaoTAIQD9Vr1kY9ie2mSnWDxU2JV8Qty+2BI"
+    },
+    "jana": {
+        "password_hash": "$argon2id$v=19$m=65536,t=3,p=4$XSw9CehvC01IArAS/bevGA$mCBz9jnepX8YRe4lifTG0eAgD5dSjFrTOigYbDXs6TI"
+    }
+}

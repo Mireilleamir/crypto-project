@@ -1,0 +1,156 @@
+[
+    {
+        "message_id": "7fca8bdd-574c-43c2-a43f-5e351eb54b19",
+        "sender": "mira",
+        "receiver": "omar",
+        "message": "Hey Omar, 3amel eh?",
+        "timestamp": "2026-12-16T10:00:00+02:00"
+    },
+    {
+        "message_id": "4686de65-4702-4e4a-9bde-47d850569d7a",
+        "sender": "omar",
+        "receiver": "mira",
+        "message": "hii, ana kwayes enty eh denya",
+        "timestamp": "2026-12-16T10:01:00+02:00"
+    },
+    {
+        "message_id": "4ced9484-5eff-47d4-bac8-0641f5230f1c",
+        "sender": "mira",
+        "receiver": "omar",
+        "message": "kwayesa, yalla salam",
+        "timestamp": "2026-12-16T10:02:00+02:00"
+    },
+    {
+        "message_id": "81fb5a3e-e181-458b-874e-b769be525aaf",
+        "sender": "omar",
+        "receiver": "mira",
+        "message": "bye",
+        "timestamp": "2026-12-16T10:03:00+02:00"
+    },
+    {
+        "message_id": "cd4521a4-60d6-4d5b-9ef5-e0dcecf5ef63",
+        "sender": "farah",
+        "receiver": "mira",
+        "message": "Hey Mira wahashteeny",
+        "timestamp": "2026-12-16T11:00:00+02:00"
+    },
+    {
+        "message_id": "bbc713ed-2484-4064-940a-82ac6cfc275f",
+        "sender": "mira",
+        "receiver": "farah",
+        "message": "wenty yaalby",
+        "timestamp": "2026-12-16T11:01:00+02:00"
+    },
+    {
+        "message_id": "440e364d-a6ee-4efc-be1b-0db4d0433cf4",
+        "sender": "farah",
+        "receiver": "mira",
+        "message": "yalla nokhrog tb",
+        "timestamp": "2026-12-16T11:02:00+02:00"
+    },
+    {
+        "message_id": "2291eca7-9e1d-4f05-8ff9-41299905c710",
+        "sender": "mira",
+        "receiver": "farah",
+        "message": "gayalek",
+        "timestamp": "2026-12-16T11:03:00+02:00"
+    },
+    {
+        "message_id": "ed6784e9-e3a6-4df0-8b50-5eddfc13e0de",
+        "sender": "jana",
+        "receiver": "mira",
+        "message": "yenfa3 agy akhrog maako",
+        "timestamp": "2026-12-16T12:00:00+02:00"
+    },
+    {
+        "message_id": "4355712b-f765-4b98-a1e0-934ad330d8d8",
+        "sender": "mira",
+        "receiver": "jana",
+        "message": "la",
+        "timestamp": "2026-12-16T12:01:00+02:00"
+    },
+    {
+        "message_id": "0c620a9c-42c1-40c7-8f5f-1fc72164dc9b",
+        "sender": "jana",
+        "receiver": "mira",
+        "message": "yohh tyb",
+        "timestamp": "2026-12-16T12:02:00+02:00"
+    },
+    {
+        "message_id": "ae3c4f6c-9edf-4b66-a4e7-752964ebc9fb",
+        "sender": "mira",
+        "receiver": "jana",
+        "message": "khalas taaly",
+        "timestamp": "2026-12-16T12:03:00+02:00"
+    },
+    {
+        "message_id": "f70bd9dc-e406-4220-b1df-c85d57e0a66d",
+        "sender": "omar",
+        "receiver": "farah",
+        "message": "hi farah",
+        "timestamp": "2026-12-16T13:00:00+02:00"
+    },
+    {
+        "message_id": "53c4d84f-e88c-49b9-add5-a0eec46d4b61",
+        "sender": "farah",
+        "receiver": "omar",
+        "message": "hi ya omar",
+        "timestamp": "2026-12-16T13:01:00+02:00"
+    },
+    {
+        "message_id": "cacb4d6f-de3f-4ee8-ab7a-2ea49e25c4fc",
+        "sender": "omar",
+        "receiver": "farah",
+        "message": "la khalas bye",
+        "timestamp": "2026-12-16T13:02:00+02:00"
+    },
+    {
+        "message_id": "a78d609f-7546-4eb7-a5e0-d039e3a14f26",
+        "sender": "farah",
+        "receiver": "omar",
+        "message": "ok bye",
+        "timestamp": "2026-12-16T13:03:00+02:00"
+    },
+    {
+        "message_id": "7174054b-bb63-4945-bc7c-562bbfeac2ac",
+        "sender": "omar",
+        "receiver": "jana",
+        "message": "hi jana",
+        "timestamp": "2026-12-16T14:00:00+02:00"
+    },
+    {
+        "message_id": "6c704d50-a65a-48fe-af4c-917f066ca5e9",
+        "sender": "jana",
+        "receiver": "omar",
+        "message": "la bye",
+        "timestamp": "2026-12-16T14:01:00+02:00"
+    },
+    {
+        "message_id": "04478a6d-86f5-4bb8-8ab7-4a386d3001c7",
+        "sender": "omar",
+        "receiver": "jana",
+        "message": "eshta",
+        "timestamp": "2026-12-16T14:02:00+02:00"
+    },
+    {
+        "message_id": "3a7a046e-c778-46f8-b449-f344c402e581",
+        "sender": "farah",
+        "receiver": "jana",
+        "message": "yalla nenzel nakol",
+        "timestamp": "2026-12-16T15:00:00+02:00"
+    },
+    {
+        "message_id": "ae24baa2-776c-48f8-a103-96ea0704622f",
+        "sender": "jana",
+        "receiver": "farah",
+        "message": "yalla ana gaa3ana awy",
+        "timestamp": "2026-12-16T15:01:00+02:00"
+    },
+    {
+        "message_id": "3ca4a6c7-ab94-4619-8604-045dae16b7f4",
+        "sender": "farah",
+        "receiver": "jana",
+        "message": "tamam 5 minutes w akoon 3andek",
+        "timestamp": "2026-12-16T15:02:00+02:00"
+    }
+]
