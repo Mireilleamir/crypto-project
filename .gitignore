@@ -12,3 +12,12 @@ __pycache__/
 *.p12
 keys/
 .vscode/
+
+# runtime data and logs (never commit real accounts or messages)
+database/users.json
+database/users.json.tmp
+database/chat_history.json
+database/chat_history.json.tmp
+database/chat_history.backup*.json
+known_server.txt
+*.log

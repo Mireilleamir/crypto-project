@@ -8,10 +8,10 @@ import getpass
 if __package__ in (None, ""):   # run as "python network/client.py": make the project root importable
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from Crypto.Random import get_random_bytes
 
 from network.net import send, recv
 from security.rsa_module import wrap
+from security.key_manager import new_session_keys
 from network.session import Session
 
 HOST, PORT = "127.0.0.1", 1337
@@ -32,8 +32,7 @@ def receive_loop(sock, session):
 
 def handshake(sock, host, port):
     pub = recv(sock)                                
-    des_key = get_random_bytes(8)                   
-    mac_key = get_random_bytes(16)
+    des_key, mac_key = new_session_keys()
     send(sock, wrap(pub, des_key + mac_key))        
     session = Session(des_key, mac_key, b"C")       
     try:
@@ -73,7 +72,7 @@ def main(host=HOST, port=PORT):
             return
         # Start the receiver only now: until here, main() reads the replies itself.
         threading.Thread(target=receive_loop, args=(sock, session), daemon=True).start()
-        print("Commands: LIST | VIEW <user> | MSG <user> <text> | QUIT")
+        print("Commands: LIST | VIEW <user> | MSG <user> <text> | HISTORY <user> | QUIT")
         while True:
             line = input("> ").strip()
             if not line:

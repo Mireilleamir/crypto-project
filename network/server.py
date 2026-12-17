@@ -10,13 +10,15 @@ if __package__ in (None, ""):
 
 from network.net import send, recv
 from security.rsa_module import load_or_create_server_key, unwrap
+from security.key_manager import restrict_file
 from security import authentication
-from database import db
+from database import db, chat_db
 from network.session import Session
 
 HOST, PORT = "192.168.1.205", 1337
 
 MAX_LINE = 1024            # longest command we accept
+HISTORY_LIMIT = 20         # most recent messages returned by HISTORY
 MAX_LOGIN_TRIES = 3        # wrong passwords allowed per connection
 IDLE_TIMEOUT = 600         # drop a client that is silent for this many seconds
 USERNAME_RE = re.compile(r"[a-z0-9_]{3,32}")
@@ -100,10 +102,33 @@ def cmd_msg(session, args):
         send_to(dest, f"MSG {session.user} {text}")
     except OSError:
         return "ERR delivery failed"
+    try:
+        chat_db.add_message(session.user, target, text)   # keep it for HISTORY
+    except (OSError, ValueError) as e:
+        print(f"[!] could not save message: {e!r}")        # delivery already worked
     return "OK sent"
 
 
-HANDLERS = {"LOGIN": cmd_login, "LIST": cmd_list, "VIEW": cmd_view, "MSG": cmd_msg}
+def cmd_history(session, args):
+    other = args.strip().lower()
+    if not USERNAME_RE.fullmatch(other):
+        return "ERR usage: HISTORY <username>"
+    if not db.user_exists(other):
+        return "ERR no such user"
+    # One side of the conversation is always the logged-in user, taken from the session:
+    # a client can never read a conversation it is not part of.
+    msgs = chat_db.get_chat_history(session.user, other)[-HISTORY_LIMIT:]
+    if not msgs:
+        return f"OK no messages with {other}"
+    lines = [f"OK last {len(msgs)} message(s) with {other}:"]
+    for m in msgs:
+        when = m["timestamp"][:16].replace("T", " ")
+        lines.append(f"[{when}] {m['sender']}: {m['message']}")
+    return "\n".join(lines)
+
+
+HANDLERS = {"LOGIN": cmd_login, "LIST": cmd_list, "VIEW": cmd_view, "MSG": cmd_msg,
+            "HISTORY": cmd_history}
 
 
 def command_loop(conn, session):
@@ -136,9 +161,27 @@ def command_loop(conn, session):
         if session.close_after:
             return
 
+def enable_keepalive(conn):
+    """Make the OS probe idle connections, so a client that vanished (Wi-Fi drop, crash,
+    laptop closed) is detected in ~1 minute and its name is freed, not after IDLE_TIMEOUT."""
+    try:
+        conn.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+        if hasattr(socket, "SIO_KEEPALIVE_VALS"):            # Windows: (on, idle ms, interval ms)
+            conn.ioctl(socket.SIO_KEEPALIVE_VALS, (1, 30000, 10000))
+        else:                                                # Linux / macOS
+            if hasattr(socket, "TCP_KEEPIDLE"):
+                conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPIDLE, 30)
+            if hasattr(socket, "TCP_KEEPINTVL"):
+                conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPINTVL, 10)
+            if hasattr(socket, "TCP_KEEPCNT"):
+                conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_KEEPCNT, 3)
+    except OSError:
+        pass                                                 # keepalive is best-effort
+
 def handle_client(conn, addr, server_key):
     session = None
     try:
+        enable_keepalive(conn)
         conn.settimeout(IDLE_TIMEOUT)
         session = handshake(conn, server_key)
         session.conn = conn                             # so other threads can reach this client
@@ -168,7 +211,9 @@ def main(host=HOST, port=PORT):
         if not passphrase:
             print("Passphrase cannot be empty.")
     server_key = load_or_create_server_key("server_key.pem", passphrase)
+    restrict_file("server_key.pem")                              # owner-only permissions
     db.initialize_db()
+    chat_db.initialize_chat_db()
     with socket.socket() as srv:
         srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         srv.bind((host, port))
