@@ -1,65 +1,175 @@
-import hashlib
-import hmac
-import os
-import threading
-import time
+﻿import re
+import json
+import logging
+
+from argon2 import PasswordHasher
+from argon2.low_level import Type
+from argon2.exceptions import (
+    VerifyMismatchError,
+    VerificationError,
+    InvalidHashError
+)
 
 from database import db
 
-ITERATIONS = 600_000      # PBKDF2 cost: slow on purpose, so password guessing is expensive
-MAX_FAILURES = 5          # wrong passwords before the account is locked
-LOCK_SECONDS = 60         # how long the lock lasts
 
-_failures = {}            # username -> number of recent failed logins
-_locked_until = {}        # username -> time when the lock ends
-_state_lock = threading.Lock()
+logger = logging.getLogger(__name__)
 
 
-def hash_password(password, salt=None, iterations=ITERATIONS):
-    """Return 'pbkdf2_sha256$iterations$salt$hash' (salt and hash in hex)."""
-    salt = salt if salt is not None else os.urandom(16)
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
-    return f"pbkdf2_sha256${iterations}${salt.hex()}${digest.hex()}"
+password_hasher = PasswordHasher(
+    time_cost=3,
+    memory_cost=65536,
+    parallelism=4,
+    hash_len=32,
+    salt_len=16,
+    type=Type.ID
+)
 
 
-def verify_password(password, stored):
-    """Recompute the hash with the stored salt and compare in constant time."""
+# ==========================================
+# PASSWORD HASHING
+# ==========================================
+
+def hash_password(password):
+    return password_hasher.hash(password)
+
+
+# ==========================================
+# PASSWORD VERIFICATION
+# ==========================================
+
+def verify_password(password, password_hash):
+
     try:
-        scheme, iterations, salt_hex, hash_hex = stored.split("$")
-        if scheme != "pbkdf2_sha256":
-            return False
-        salt, expected = bytes.fromhex(salt_hex), bytes.fromhex(hash_hex)
-        actual = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, int(iterations))
-    except ValueError:
+        return password_hasher.verify(
+            password_hash,
+            password
+        )
+
+    except (
+        VerifyMismatchError,
+        VerificationError,
+        InvalidHashError,
+        TypeError
+    ):
         return False
-    return hmac.compare_digest(actual, expected)
 
 
-# Used for unknown usernames, so a missing user costs the same time as a wrong password.
-_DUMMY_HASH = hash_password("not-a-real-password")
+# ==========================================
+# USERNAME NORMALIZATION
+# ==========================================
+
+def normalize_username(username):
+
+    if not isinstance(username, str):
+        return ""
+
+    return username.strip().lower()
 
 
-def register(username, password):
-    """Create a user. Returns False if the username is already taken."""
-    return db.add_user(username, hash_password(password))
+# ==========================================
+# USERNAME VALIDATION
+# ==========================================
+
+def validate_username(username):
+
+    if not isinstance(username, str):
+        return False
+
+    return bool(
+        re.fullmatch(r"[a-zA-Z0-9_]{3,30}", username)
+    )
 
 
-def login(username, password):
-    """True only for a correct password on an account that isn't locked."""
-    with _state_lock:
-        if _locked_until.get(username, 0) > time.time():
-            return False
+# ==========================================
+# PASSWORD VALIDATION
+# ==========================================
 
-    stored = db.get_password_hash(username)
-    matches = verify_password(password, stored if stored is not None else _DUMMY_HASH)
-    ok = matches and stored is not None
+def validate_password(password):
 
-    with _state_lock:
-        if ok:
-            _failures.pop(username, None)
-        elif stored is not None:                 # only count failures for real accounts
-            _failures[username] = _failures.get(username, 0) + 1
-            if _failures[username] >= MAX_FAILURES:
-                _locked_until[username] = time.time() + LOCK_SECONDS
-                _failures[username] = 0
-    return ok
+    return (
+        isinstance(password, str)
+        and 8 <= len(password) <= 128
+    )
+
+
+# ==========================================
+# USER REGISTRATION
+# ==========================================
+
+def register_user(username, password):
+
+    username = normalize_username(username)
+
+    if not validate_username(username):
+        return False, (
+            "Username must contain 3-30 letters, "
+            "numbers or underscores."
+        )
+
+    if not validate_password(password):
+        return False, (
+            "Password must contain 8-128 characters."
+        )
+
+    try:
+
+        if db.user_exists(username):
+            return False, "Username already exists."
+
+        password_hash = hash_password(password)
+
+        # Duplicate check inside add_user is atomic
+        success = db.add_user(
+            username,
+            password_hash
+        )
+
+        if not success:
+            return False, "Username already exists."
+
+        return True, "Registration successful."
+
+    except (OSError, ValueError, TypeError, KeyError):
+
+        logger.exception("Registration database failure")
+
+        return False, "Registration failed."
+
+
+# ==========================================
+# USER LOGIN
+# ==========================================
+
+def login_user(username, password):
+
+    username = normalize_username(username)
+
+    invalid_message = "Invalid username or password."
+
+    if not validate_username(username):
+        return False, invalid_message
+
+    if not validate_password(password):
+        return False, invalid_message
+
+    try:
+
+        password_hash = db.get_password_hash(username)
+
+        if not password_hash:
+            return False, invalid_message
+
+        if not verify_password(
+            password,
+            password_hash
+        ):
+            return False, invalid_message
+
+        return True, "Login successful."
+
+    except (OSError, ValueError, TypeError, KeyError):
+
+        logger.exception("Authentication database failure")
+
+        return False, "Authentication failed."
