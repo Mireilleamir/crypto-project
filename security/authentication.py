@@ -173,3 +173,17 @@ def login_user(username, password):
         logger.exception("Authentication database failure")
 
         return False, "Authentication failed."
+
+# ==========================================
+# NETWORK AUTHENTICATION COMPATIBILITY
+# ==========================================
+
+def register(username, password):
+    success, _ = register_user(username, password)
+    return success
+
+
+def login(username, password):
+    success, _ = login_user(username, password)
+    return success
+
