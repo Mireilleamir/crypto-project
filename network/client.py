@@ -11,31 +11,10 @@ if __package__ in (None, ""):   # run as "python network/client.py": make the pr
 from Crypto.Random import get_random_bytes
 
 from network.net import send, recv
-from security.rsa_module import wrap, fingerprint
+from security.rsa_module import wrap
 from network.session import Session
 
 HOST, PORT = "127.0.0.1", 1337
-KNOWN_SERVER = "known_server.txt"
-
-
-def check_fingerprint(pub_bytes, host, port):
-    """Trust on first use: remember each server's key (per address), refuse if it ever changes."""
-    fp = fingerprint(pub_bytes)
-    name = f"{host}:{port}"
-    known = {}
-    if os.path.exists(KNOWN_SERVER):
-        with open(KNOWN_SERVER) as f:
-            for line in f:
-                parts = line.split()
-                if len(parts) == 2:
-                    known[parts[0]] = parts[1]
-    if name in known:
-        if known[name] != fp:
-            raise SystemExit(f"WARNING: the server key for {name} CHANGED. Possible attack. Aborting.")
-    else:
-        print(f"First connection to {name}. Saving server key fingerprint:\n  {fp}")
-        with open(KNOWN_SERVER, "a") as f:
-            f.write(f"{name} {fp}\n")
 
 def receive_loop(sock, session):
     """Runs in a background thread: print everything the server sends."""
@@ -53,7 +32,6 @@ def receive_loop(sock, session):
 
 def handshake(sock, host, port):
     pub = recv(sock)                                
-    check_fingerprint(pub, host, port)                          
     des_key = get_random_bytes(8)                   
     mac_key = get_random_bytes(16)
     send(sock, wrap(pub, des_key + mac_key))        

@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-os.chdir(ROOT)                    # server_key.pem and known_server.txt always live in the project folder
+os.chdir(ROOT)                    # server_key.pem always lives in the project folder
 sys.path.insert(0, str(ROOT))
 
 DEFAULT_HOST = "127.0.0.1"        # only suggestions: the address and port are chosen when you run it
