@@ -14,7 +14,7 @@ from security import authentication
 from database import db
 from network.session import Session
 
-HOST, PORT = "127.0.0.1", 1337
+HOST, PORT = "192.168.1.205", 1337
 
 MAX_LINE = 1024            # longest command we accept
 MAX_LOGIN_TRIES = 3        # wrong passwords allowed per connection
@@ -161,8 +161,8 @@ def handle_client(conn, addr, server_key):
             print(f"[-] {session.user} logged out")
         conn.close()
 
-def main():
-    passphrase = ""
+def main(host=HOST, port=PORT):
+    passphrase = os.environ.get("SERVER_KEY_PASSPHRASE", "")    # set it to skip the prompt
     while not passphrase:
         passphrase = getpass.getpass("Server key passphrase: ")
         if not passphrase:
@@ -171,13 +171,13 @@ def main():
     db.initialize_db()
     with socket.socket() as srv:
         srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        srv.bind((HOST, PORT))
+        srv.bind((host, port))
         srv.listen()
-        print(f"Listening on {HOST}:{PORT}")
+        print(f"Listening on {host}:{port}")
         while True:
             conn, addr = srv.accept()
             threading.Thread(target=handle_client,
                              args=(conn, addr, server_key), daemon=True).start()
 
 if __name__ == "__main__":
-    main()
+    main()

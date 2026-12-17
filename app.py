@@ -1,11 +1,12 @@
 """Launcher for the Secure Communication Suite.
 
-    python app.py                  show a menu
-    python app.py server           start the server
-    python app.py client           start a client
+    python app.py                                menu (asks for the address and port)
+    python app.py server [--host H] [--port P]   start the server
+    python app.py client [--host H] [--port P]   connect to a server
     python app.py create-user [name]
-    python app.py test             run the unit tests
+    python app.py test
 """
+import argparse
 import os
 import sys
 import unittest
@@ -15,15 +16,18 @@ ROOT = Path(__file__).resolve().parent
 os.chdir(ROOT)                    # server_key.pem and known_server.txt always live in the project folder
 sys.path.insert(0, str(ROOT))
 
+DEFAULT_HOST = "127.0.0.1"        # only suggestions: the address and port are chosen when you run it
+DEFAULT_PORT = 1337
 
-def start_server():
+
+def start_server(host, port):
     from network import server
-    server.main()
+    server.main(host, port)
 
 
-def start_client():
+def start_client(host, port):
     from network import client
-    client.main()
+    client.main(host, port)
 
 
 def add_user(name=None):
@@ -38,20 +42,14 @@ def run_tests():
     unittest.TextTestRunner(verbosity=1).run(suite)
 
 
-COMMANDS = {
-    "server": start_server,
-    "client": start_client,
-    "create-user": add_user,
-    "test": run_tests,
-}
-
-MENU = [
-    ("1", "Start the server", start_server),
-    ("2", "Start a client", start_client),
-    ("3", "Create a user", add_user),
-    ("4", "Run the tests", run_tests),
-    ("5", "Quit", None),
-]
+def port_number(text):
+    try:
+        value = int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"'{text}' is not a number")
+    if not 1 <= value <= 65535:
+        raise argparse.ArgumentTypeError("the port must be between 1 and 65535")
+    return value
 
 
 def run(action, *args):
@@ -65,32 +63,87 @@ def run(action, *args):
             print(e.code)
 
 
-def main():
-    if len(sys.argv) > 1:
-        name = sys.argv[1].lower()
-        action = COMMANDS.get(name)
-        if action is None:
-            sys.exit(f"Unknown command '{name}'. Use: {', '.join(COMMANDS)}")
-        run(action, *(sys.argv[2:3] if name == "create-user" else []))
-        return
-
+def ask_address(label):
+    host = input(f"{label} [{DEFAULT_HOST}]: ").strip() or DEFAULT_HOST
     while True:
-        print("\n=== Secure Communication Suite ===")
-        for key, label, _ in MENU:
-            print(f"  {key}. {label}")
+        text = input(f"Port [{DEFAULT_PORT}]: ").strip() or str(DEFAULT_PORT)
         try:
-            choice = input("Choose: ").strip()
-        except (EOFError, KeyboardInterrupt):
-            print()
-            return
-        for key, _, action in MENU:
-            if choice == key:
-                if action is None:
-                    return
-                run(action)
-                break
-        else:
-            print("Please enter a number from the menu.")
+            return host, port_number(text)
+        except argparse.ArgumentTypeError as e:
+            print(f"Invalid port: {e}")
+
+
+def menu_server():
+    host, port = ask_address("Address to listen on (0.0.0.0 = all network interfaces)")
+    run(start_server, host, port)
+
+
+def menu_client():
+    host, port = ask_address("Server address")
+    run(start_client, host, port)
+
+
+def menu_user():
+    run(add_user)
+
+
+def menu_tests():
+    run(run_tests)
+
+
+MENU = [
+    ("1", "Start the server", menu_server),
+    ("2", "Start a client", menu_client),
+    ("3", "Create a user", menu_user),
+    ("4", "Run the tests", menu_tests),
+    ("5", "Quit", None),
+]
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(prog="app.py", description="Secure Communication Suite launcher")
+    sub = parser.add_subparsers(dest="command")
+    server = sub.add_parser("server", help="start the server")
+    server.add_argument("--host", default=DEFAULT_HOST,
+                        help=f"address to listen on (default {DEFAULT_HOST}; 0.0.0.0 accepts other computers)")
+    server.add_argument("--port", type=port_number, default=DEFAULT_PORT, help=f"port (default {DEFAULT_PORT})")
+    client = sub.add_parser("client", help="connect to a server")
+    client.add_argument("--host", default=DEFAULT_HOST, help=f"server address (default {DEFAULT_HOST})")
+    client.add_argument("--port", type=port_number, default=DEFAULT_PORT, help=f"server port (default {DEFAULT_PORT})")
+    user = sub.add_parser("create-user", help="create a user account")
+    user.add_argument("name", nargs="?", help="username (asked for if left out)")
+    sub.add_parser("test", help="run the unit tests")
+    return parser
+
+
+def main():
+    args = build_parser().parse_args()
+    if args.command == "server":
+        run(start_server, args.host, args.port)
+    elif args.command == "client":
+        run(start_client, args.host, args.port)
+    elif args.command == "create-user":
+        run(add_user, args.name)
+    elif args.command == "test":
+        run(run_tests)
+    else:
+        while True:
+            print("\n=== Secure Communication Suite ===")
+            for key, label, _ in MENU:
+                print(f"  {key}. {label}")
+            try:
+                choice = input("Choose: ").strip()
+            except (EOFError, KeyboardInterrupt):
+                print()
+                return
+            for key, _, action in MENU:
+                if choice == key:
+                    if action is None:
+                        return
+                    action()
+                    break
+            else:
+                print("Please enter a number from the menu.")
 
 
 if __name__ == "__main__":

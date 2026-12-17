@@ -18,20 +18,24 @@ HOST, PORT = "127.0.0.1", 1337
 KNOWN_SERVER = "known_server.txt"
 
 
-def check_fingerprint(pub_bytes):
-    """Trust on first use: remember the server's key, refuse if it ever changes."""
+def check_fingerprint(pub_bytes, host, port):
+    """Trust on first use: remember each server's key (per address), refuse if it ever changes."""
     fp = fingerprint(pub_bytes)
+    name = f"{host}:{port}"
+    known = {}
     if os.path.exists(KNOWN_SERVER):
         with open(KNOWN_SERVER) as f:
-            saved = f.read().strip()
-        if saved != fp:
-            raise SystemExit("WARNING: server key CHANGED. Possible attack. Aborting.")
+            for line in f:
+                parts = line.split()
+                if len(parts) == 2:
+                    known[parts[0]] = parts[1]
+    if name in known:
+        if known[name] != fp:
+            raise SystemExit(f"WARNING: the server key for {name} CHANGED. Possible attack. Aborting.")
     else:
-        print(f"First connection. Server key fingerprint:\n  {fp}")
-        if input("Trust this server? (y/n): ").strip().lower() != "y":
-            raise SystemExit("Aborted.")
-        with open(KNOWN_SERVER, "w") as f:
-            f.write(fp)
+        print(f"First connection to {name}. Saving server key fingerprint:\n  {fp}")
+        with open(KNOWN_SERVER, "a") as f:
+            f.write(f"{name} {fp}\n")
 
 def receive_loop(sock, session):
     """Runs in a background thread: print everything the server sends."""
@@ -47,9 +51,9 @@ def receive_loop(sock, session):
             return
         print(f"\r{text}\n> ", end="", flush=True)
 
-def handshake(sock):
+def handshake(sock, host, port):
     pub = recv(sock)                                
-    check_fingerprint(pub)                          
+    check_fingerprint(pub, host, port)                          
     des_key = get_random_bytes(8)                   
     mac_key = get_random_bytes(16)
     send(sock, wrap(pub, des_key + mac_key))        
@@ -76,10 +80,15 @@ def login(sock, session):
     return False
 
 
-def main():
-    sock = socket.create_connection((HOST, PORT))
+def main(host=HOST, port=PORT):
     try:
-        session = handshake(sock)
+        sock = socket.create_connection((host, port), timeout=10)
+        sock.settimeout(None)               # blocking again: the receiver thread waits for data
+    except OSError as e:
+        raise SystemExit(f"Could not connect to {host}:{port} ({e}). "
+                         "Is the server running, and are the address and port correct?")
+    try:
+        session = handshake(sock, host, port)
         print("Secure channel established.")
         if not login(sock, session):
             print("Login failed.")
