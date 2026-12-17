@@ -2,7 +2,8 @@ import os
 import sys
 import socket
 import threading
-from network.net import recv
+import time
+import getpass
 
 if __package__ in (None, ""):   # run as "python network/client.py": make the project root importable
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -62,12 +63,48 @@ def handshake(sock):
     return session
 
 
+def login(sock, session):
+    """Ask for credentials and send LOGIN. The server allows 3 tries."""
+    for _ in range(3):
+        username = input("Username: ").strip()
+        password = getpass.getpass("Password: ")
+        send(sock, session.seal(f"LOGIN {username} {password}".encode()))
+        reply = session.unseal(recv(sock)).decode()
+        print(reply)
+        if reply.startswith("OK"):
+            return True
+    return False
+
+
 def main():
     sock = socket.create_connection((HOST, PORT))
-    session = handshake(sock)
-    print("Secure channel established.")
-    sock.close()
+    try:
+        session = handshake(sock)
+        print("Secure channel established.")
+        if not login(sock, session):
+            print("Login failed.")
+            return
+        # Start the receiver only now: until here, main() reads the replies itself.
+        threading.Thread(target=receive_loop, args=(sock, session), daemon=True).start()
+        print("Commands: LIST | VIEW <user> | MSG <user> <text> | QUIT")
+        while True:
+            line = input("> ").strip()
+            if not line:
+                continue
+            if len(line) > 1000:
+                print("Command too long.")
+                continue
+            send(sock, session.seal(line.encode()))
+            if line.split()[0].upper() == "QUIT":
+                time.sleep(0.5)             # let the receiver print the server's reply
+                break
+    except (EOFError, KeyboardInterrupt):
+        print()
+    except (ConnectionError, OSError, ValueError) as e:
+        print(f"[!] {e}")
+    finally:
+        sock.close()
 
 
 if __name__ == "__main__":
-    main()
+    main()
